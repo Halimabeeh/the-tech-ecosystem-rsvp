@@ -1,0 +1,63 @@
+from django.contrib import messages
+from django.db import IntegrityError, transaction
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.core.mail import send_mail
+from django.conf import settings
+from .forms import RegistrationForm
+from .models import EventEdition, Registration
+
+
+def home(request):
+    event = EventEdition.objects.filter(published=True, status=EventEdition.Status.PUBLISHED).order_by("starts_at", "created_at").first()
+    return render(request, "events/home.html", {"event": event})
+
+
+def register(request, slug):
+    event = get_object_or_404(EventEdition, slug=slug, published=True, status=EventEdition.Status.PUBLISHED)
+    if request.method == "POST":
+        form = RegistrationForm(request.POST)
+        if form.is_valid():
+            try:
+                with transaction.atomic():
+                    locked = EventEdition.objects.select_for_update().get(pk=event.pk)
+                    if not locked.is_registration_open:
+                        messages.error(request, "Registration is currently closed or full.")
+                        return redirect("event_detail", slug=slug)
+                    registration = form.save(commit=False)
+                    registration.event = locked
+                    registration.status = Registration.Status.CONFIRMED if locked.available_spots is None or locked.available_spots > 0 else Registration.Status.WAITLISTED
+                    registration.save()
+            except IntegrityError:
+                form.add_error("email", "This email address is already registered for this event.")
+            else:
+                send_confirmation(registration)
+                return redirect("registration_complete", slug=slug, code=registration.checkin_code)
+    else:
+        form = RegistrationForm()
+    return render(request, "events/register.html", {"event":event,"form":form})
+
+
+def send_confirmation(registration):
+    event = registration.event
+    date_text = timezone.localtime(event.starts_at).strftime("%A, %d %B %Y at %I:%M %p") if event.starts_at else "Date and time will be shared soon"
+    venue = event.venue_name or "Venue details will be shared soon"
+    address = event.venue_address or "The full address will be sent in an event update."
+    status_line = "Your place is confirmed." if registration.status == Registration.Status.CONFIRMED else "You are on the waitlist. We will email you if a place opens."
+    map_line = f"\nMap: {event.map_url}" if event.map_url else ""
+    event_link = f"{settings.SITE_URL}/events/{event.slug}/"
+    body = f"Hi {registration.name},\n\n{status_line}\n\n{event.title}\n{date_text}\n{venue}\n{address}{map_line}\nEvent details: {event_link}\nMore about MIHub: https://www.mihubnigeria.com/\n\nLook forward to inspiring talks, hands-on demos, local tech showcases, networking and a preview of the upcoming MIHub hackathon.\n\nYour check-in code: {registration.checkin_code}\n\nWe look forward to seeing you.\nThe Tech Ecosystem team\nBrought to you by Mentors Innovation Hub (MIHub)"
+    sent = send_mail(f"{event.title} registration", body, settings.DEFAULT_FROM_EMAIL, [registration.email], fail_silently=True)
+    if sent:
+        Registration.objects.filter(pk=registration.pk).update(confirmation_sent_at=timezone.now())
+
+
+def registration_complete(request, slug, code):
+    event = get_object_or_404(EventEdition, slug=slug, published=True)
+    registration = get_object_or_404(Registration, event=event, checkin_code=code)
+    return render(request, "events/complete.html", {"event":event,"registration":registration})
+
+
+def event_detail(request, slug):
+    event = get_object_or_404(EventEdition, slug=slug, published=True, status=EventEdition.Status.PUBLISHED)
+    return render(request, "events/event.html", {"event":event})
