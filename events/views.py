@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.contrib.auth.decorators import user_passes_test
 from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -32,6 +33,7 @@ def register(request, slug):
                 form.add_error("email", "This email address is already registered for this event.")
             else:
                 send_confirmation(registration)
+                send_registration_count_update(registration)
                 return redirect("registration_complete", slug=slug, code=registration.checkin_code)
     else:
         form = RegistrationForm()
@@ -50,6 +52,41 @@ def send_confirmation(registration):
     sent = send_mail(f"{event.title} registration", body, settings.DEFAULT_FROM_EMAIL, [registration.email], fail_silently=True)
     if sent:
         Registration.objects.filter(pk=registration.pk).update(confirmation_sent_at=timezone.now())
+
+
+def send_registration_count_update(registration):
+    """Send the organizer an aggregate count update, without attendee details."""
+    event = registration.event
+    confirmed = event.registrations.filter(status=Registration.Status.CONFIRMED).count()
+    waitlisted = event.registrations.filter(status=Registration.Status.WAITLISTED).count()
+    body = (
+        f"A new RSVP was recorded for {event.title}.\n\n"
+        f"Confirmed: {confirmed}\nWaitlisted: {waitlisted}\n\n"
+        f"View the private organizer dashboard: {settings.SITE_URL}/organizer/\n"
+    )
+    send_mail(
+        f"RSVP update: {event.title} ({confirmed} confirmed)",
+        body,
+        settings.DEFAULT_FROM_EMAIL,
+        [settings.ORGANIZER_EMAIL],
+        fail_silently=True,
+    )
+
+
+@user_passes_test(lambda user: user.is_active and user.is_staff, login_url="admin:login")
+def organizer_dashboard(request):
+    events = EventEdition.objects.order_by("-starts_at")
+    summaries = []
+    for event in events:
+        regs = event.registrations.all()
+        summaries.append({
+            "event": event,
+            "confirmed": regs.filter(status=Registration.Status.CONFIRMED).count(),
+            "waitlisted": regs.filter(status=Registration.Status.WAITLISTED).count(),
+            "cancelled": regs.filter(status=Registration.Status.CANCELLED).count(),
+            "recent": regs[:10],
+        })
+    return render(request, "events/organizer.html", {"summaries": summaries})
 
 
 def registration_complete(request, slug, code):
