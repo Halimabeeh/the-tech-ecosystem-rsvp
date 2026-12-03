@@ -26,6 +26,8 @@ DATABASES = {"default": env.db("DATABASE_URL", default=f"sqlite:///{BASE_DIR / '
 # Keep the Neon database name explicit if a provider URL omits its path.
 if DATABASES["default"]["ENGINE"].endswith("postgresql") and not DATABASES["default"].get("NAME"):
     DATABASES["default"]["NAME"] = env("DB_NAME", default="neondb")
+if DATABASES["default"]["ENGINE"].endswith("postgresql") and env("DB_HOSTADDR", default=""):
+    DATABASES["default"].setdefault("OPTIONS", {})["hostaddr"] = env("DB_HOSTADDR")
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME":"django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME":"django.contrib.auth.password_validation.MinimumLengthValidator"},
