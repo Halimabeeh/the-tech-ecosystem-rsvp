@@ -40,7 +40,14 @@ STORAGES = {
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
 }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
-EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend" if env("EMAIL_HOST", default="") else "django.core.mail.backends.console.EmailBackend"
+GMAIL_BRIDGE_URL = env("GMAIL_BRIDGE_URL", default="")
+GMAIL_BRIDGE_TOKEN = env("GMAIL_BRIDGE_TOKEN", default="")
+if GMAIL_BRIDGE_URL and GMAIL_BRIDGE_TOKEN:
+    EMAIL_BACKEND = "events.email_backend.GmailAppsScriptBackend"
+elif env("EMAIL_HOST", default=""):
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 EMAIL_HOST = env("EMAIL_HOST", default="")
 EMAIL_PORT = env.int("EMAIL_PORT", default=587)
 EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
