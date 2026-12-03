@@ -4,7 +4,7 @@ services:
     runtime: python
     plan: free
     buildCommand: ./build.sh
-    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
+    startCommand: bash -lc 'python manage.py migrate --noinput && python manage.py seed_tech_ecosystem --publish && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT'
     healthCheckPath: /
     envVars:
       - key: SECRET_KEY
