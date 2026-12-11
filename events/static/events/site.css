@@ -13,6 +13,11 @@
 /* Secondary: #25aae1 #2962ff*/
   
 }
+@property --orbit-progress {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
 * {
   box-sizing: border-box;
 }
@@ -239,96 +244,174 @@ textarea:focus-visible {
   margin: 26px 0 0;
   font-weight: 600;
 }
-.hero-art:before {
-  content: "";
-  position: absolute;
-  width: 340px;
-  height: 340px;
-  border-radius: 50%;
-  background: var(--blue);
-  opacity: 0.95;
-  z-index: -2;
-  right: 8%;
-  top: 9%;
-}
-.hero-art:after {
-  content: "";
-  position: absolute;
-  width: 220px;
-  height: 220px;
-  background: var(--orange);
-  border-radius: 50%;
-  left: 6%;
-  bottom: 6%;
-  z-index: -1;
-  mix-blend-mode: multiply;
-}
 .orbit {
   position: absolute;
   border: 1px solid var(--ink);
   border-radius: 50%;
-  transform: rotate(-27deg);
+  --orbit-duration: 28s;
+}
+.orbit::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--orbit-start),
+    var(--orbit-color) 0 var(--orbit-progress),
+    transparent var(--orbit-progress) 100%
+  );
+  mask: radial-gradient(
+    ellipse farthest-side at center,
+    transparent 0 98.8%,
+    #000 99.2%
+  );
+  filter: drop-shadow(0 0 4px var(--orbit-color));
+  pointer-events: none;
+  animation: draw-orbit var(--orbit-duration) linear forwards;
 }
 .orbit-one {
-  width: 100%;
-  height: 50%;
-  top: 27%;
-  left: 0;
+  --orbit-duration: 30s;
+  --orbit-color: rgba(255, 107, 53, 0.9);
+  --orbit-start: 180deg;
 }
 .orbit-two {
-  width: 105%;
-  height: 75%;
-  top: 15%;
-  left: -3%;
+  --orbit-duration: 42s;
+  --orbit-color: rgba(37, 170, 225, 0.95);
+  --orbit-start: 0deg;
+}
+.orbit-three {
+  --orbit-duration: 19s;
+  --orbit-color: rgba(36, 79, 121, 0.9);
+  --orbit-start: 120deg;
+}
+.orbit-one {
+  width: 76%;
+  height: 50%;
+  top: 25%;
+  left: 12%;
+  transform: rotate(-27deg);
+}
+.orbit-two {
+  width: 66%;
+  height: 48%;
+  top: 26%;
+  left: 17%;
   transform: rotate(29deg);
   border-color: rgba(23, 21, 29, 0.4);
 }
+.orbit-three {
+  width: 82%;
+  height: 38%;
+  top: 31%;
+  left: 9%;
+  transform: rotate(8deg);
+  border-color: rgba(36, 79, 121, 0.38);
+}
 .orbital {
   position: absolute;
-  inset: 25%;
-  animation: orbit-spin 28s linear infinite;
+  inset: 0;
+  transform-origin: center;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
 }
-.orbital-purple {
-  animation-delay: -7s;
+.orbital-moon {
+  animation-name: orbit-spin;
+  animation-duration: var(--orbit-duration);
 }
-.orbital-orange {
-  animation-duration: 22s;
-  animation-delay: -8s;
-  animation-direction: reverse;
+.orbital-earth {
+  animation-name: orbit-spin;
+  animation-duration: var(--orbit-duration);
 }
-.orbital-blue {
-  animation-duration: 34s;
-  animation-delay: -19s;
+.orbital-satellite {
+  animation-name: orbit-spin;
+  animation-duration: var(--orbit-duration);
 }
 @keyframes orbit-spin {
+  from {
+    transform: rotate(var(--orbit-start));
+  }
   to {
-    transform: rotate(360deg);
+    transform: rotate(calc(var(--orbit-start) + 360deg));
+  }
+}
+@keyframes draw-orbit {
+  to {
+    --orbit-progress: 100%;
   }
 }
 .orb {
   position: absolute;
+  top: 0;
+  left: 50%;
   border-radius: 50%;
+  transform: translate(-50%, -50%);
 }
-.orb-purple {
-  width: 138px;
-  height: 138px;
+.orb-earth {
+  width: clamp(112px, 11vw, 160px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  background-color: var(--blue);
+  background-image:
+    radial-gradient(ellipse at 29% 42%, #78bd72 0 7%, transparent 7.8%),
+    radial-gradient(ellipse at 38% 34%, #6bad64 0 5%, transparent 5.8%),
+    radial-gradient(ellipse at 57% 51%, #83c878 0 10%, transparent 10.8%),
+    radial-gradient(ellipse at 67% 46%, #71b66b 0 5%, transparent 5.8%),
+    radial-gradient(ellipse at 61% 66%, #78bd72 0 7%, transparent 7.8%),
+    radial-gradient(circle at 34% 28%, #8ae5f5 0, #25aae1 35%, #1476b0 69%, #073353 100%);
+  box-shadow:
+    inset -18px -8px 25px rgba(3, 24, 54, 0.62),
+    inset 8px 4px 16px rgba(255, 255, 255, 0.25),
+    0 18px 34px rgba(10, 52, 94, 0.32),
+    0 0 28px rgba(37, 170, 225, 0.2);
+}
+.orb-earth::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse at 28% 22%, rgba(255, 255, 255, 0.75), transparent 16%),
+    linear-gradient(115deg, rgba(255, 255, 255, 0.18), transparent 36% 62%, rgba(3, 20, 45, 0.48));
+}
+.orb-earth::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border: 1px solid rgba(184, 241, 255, 0.42);
+  border-radius: inherit;
+  box-shadow: 0 0 13px rgba(123, 223, 255, 0.3);
+}
+.orb-moon {
+  width: clamp(80px, 7vw, 110px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  background-color: var(--orange);
+  background-image:
+    radial-gradient(circle at 32% 36%, rgba(183, 69, 34, 0.36) 0 5%, rgba(255, 185, 133, 0.18) 5.5% 8%, transparent 8.5%),
+    radial-gradient(circle at 68% 30%, rgba(183, 69, 34, 0.28) 0 3.5%, rgba(255, 185, 133, 0.16) 4% 6%, transparent 6.5%),
+    radial-gradient(circle at 63% 65%, rgba(183, 69, 34, 0.32) 0 7%, rgba(255, 185, 133, 0.15) 7.5% 10%, transparent 10.5%),
+    radial-gradient(circle at 31% 72%, rgba(183, 69, 34, 0.25) 0 3%, transparent 3.5%),
+    radial-gradient(circle at 35% 25%, #ffad73 0, var(--orange) 44%, #df4d25 78%, #8f2f1e 100%);
+  box-shadow:
+    inset -13px -7px 18px rgba(91, 35, 18, 0.48),
+    inset 7px 4px 12px rgba(255, 242, 205, 0.3),
+    0 14px 26px rgba(111, 49, 26, 0.28);
+}
+.orb-moon::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(120deg, rgba(255, 255, 255, 0.22), transparent 42% 60%, rgba(62, 18, 12, 0.34));
+}
+.orb-satellite {
+  width: 28px;
+  aspect-ratio: 1;
   background: var(--purple);
-  right: 17%;
-  bottom: 8%;
-}
-.orb-blue {
-  width: 29px;
-  height: 29px;
-  background: var(--paper);
-  left: 26%;
-  top: 20%;
-}
-.orb-orange {
-  width: 17px;
-  height: 17px;
-  background: var(--ink);
-  right: 9%;
-  top: 21%;
+  box-shadow:
+    inset -4px -2px 6px rgba(13, 36, 61, 0.55),
+    inset 3px 2px 4px rgba(255, 255, 255, 0.24),
+    0 4px 12px rgba(23, 21, 29, 0.26);
 }
 .spark {
   position: absolute;
@@ -1138,17 +1221,13 @@ h3 {
   .hero-art {
     height: 300px;
   }
-  .hero-art:before {
-    width: 230px;
-    height: 230px;
+  .orbit-one {
+    width: 76%;
+    left: 12%;
   }
-  .hero-art:after {
-    width: 150px;
-    height: 150px;
-  }
-  .orb-purple {
-    width: 100px;
-    height: 100px;
+  .orbit-two {
+    width: 66%;
+    left: 17%;
   }
   .spark {
     width: 54px;
@@ -1220,6 +1299,10 @@ h3 {
   .speaker-card {
     animation: none;
     transition: none;
+  }
+  .orbit::before {
+    --orbit-progress: 100%;
+    animation: none;
   }
   .speaker-card:hover {
     transform: none;
