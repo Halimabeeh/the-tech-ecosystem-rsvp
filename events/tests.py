@@ -74,6 +74,8 @@ class PublicEventViewTests(TestCase):
 
         self.assertIsNone(response.context["event"])
         self.assertContains(response, "Next edition details are coming soon.")
+        self.assertContains(response, 'href="https://www.mihubnigeria.com/"')
+        self.assertContains(response, 'alt="Mentors Innovation Hub"')
 
     def test_homepage_promotes_registration_for_an_upcoming_event(self):
         event = self.create_event(
@@ -179,6 +181,12 @@ class PublicEventViewTests(TestCase):
         )
         EventContent.objects.create(
             event=event,
+            kind=EventContent.Kind.SPEAKER,
+            title="Bala Example",
+            role="Product designer",
+        )
+        EventContent.objects.create(
+            event=event,
             kind=EventContent.Kind.DEMO,
             title="Local project showcase",
             is_published=False,
@@ -188,6 +196,8 @@ class PublicEventViewTests(TestCase):
 
         self.assertContains(response, "Amina Example")
         self.assertContains(response, "Community technologist")
+        self.assertContains(response, "Bala Example")
+        self.assertEqual(response.content.count(b'class="speaker-card"'), 2)
         self.assertNotContains(response, "Speaker announcements will appear here.")
         self.assertNotContains(response, "Local project showcase")
 
@@ -207,5 +217,15 @@ class PublicEventViewTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Featured demo")
+        for section in (
+            "Speakers",
+            "Schedule",
+            "Featured demos",
+            "Attendee stories",
+            "Event photos",
+        ):
+            with self.subTest(section=section):
+                self.assertContains(response, section)
+        self.assertContains(response, "Add another Speaker")
+        self.assertContains(response, "Add another Featured demo")
         self.assertContains(response, "Image alt")

@@ -104,34 +104,44 @@
 <section class="program-preview" aria-labelledby="program-preview-title">
   <div class="program-preview-heading">
     <p class="eyebrow">THE PEOPLE & PROGRAM</p>
-    <h2 id="program-preview-title">More details, as they’re confirmed.</h2>
+    <h2 id="program-preview-title">More details, as we confirmed.</h2>
   </div>
-  <div class="program-grid">
-    <article class="program-card">
-      <h3>Speakers</h3>
-      {% if speakers %}
-      <ul class="program-list">
-        {% for item in speakers %}
-        <li>
+  <section class="speakers-section" aria-labelledby="speakers-title">
+    <div class="speakers-heading">
+      <h3 id="speakers-title">Meet the speakers</h3>
+      <!-- <p>People bringing ideas, experience, and fresh perspectives to the room.</p> -->
+    </div>
+    {% if speakers %}
+    <div class="speaker-grid">
+      {% for item in speakers %}
+      <article class="speaker-card">
+        <div class="speaker-portrait">
           {% if item.image_url %}
           <img
             src="{{ item.image_url }}"
-            alt="{{ item.image_alt }}"
+            alt="{{ item.image_alt|default:item.title }}"
             loading="lazy"
           />
+          {% else %}
+          <span aria-hidden="true">✦</span>
           {% endif %}
-          <div>
-            <h4>{{ item.title }}</h4>
-            {% if item.role %}<p class="program-meta">{{ item.role }}</p>{% endif %}
-            {% if item.body %}<p>{{ item.body|linebreaksbr }}</p>{% endif %}
-          </div>
-        </li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <p class="program-placeholder">Speaker announcements will appear here.</p>
-      {% endif %}
-    </article>
+          <span class="speaker-tag">SPEAKER</span>
+        </div>
+        <div class="speaker-info">
+          <h4>{{ item.title }}</h4>
+          {% if item.role %}<p class="speaker-role">{{ item.role }}</p>{% endif %}
+          {% if item.body %}<p class="speaker-bio">{{ item.body|linebreaksbr }}</p>{% endif %}
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="speaker-placeholder">
+      Speaker announcements will appear here.
+    </p>
+    {% endif %}
+  </section>
+  <div class="program-grid">
     <article class="program-card">
       <h3>Schedule</h3>
       {% if agenda_items %}
@@ -205,7 +215,7 @@
       </p>
       {% endif %}
     </article>
-    <article class="program-card program-photos">
+    <!-- <article class="program-card program-photos">
       <h3>Event photos</h3>
       {% if event_photos %}
       <div class="photo-grid">
@@ -225,7 +235,7 @@
         Photos from the gathering will be added here.
       </p>
       {% endif %}
-    </article>
+    </article> -->
   </div>
 </section>
 <section class="good-to-know" aria-labelledby="good-to-know-title">
