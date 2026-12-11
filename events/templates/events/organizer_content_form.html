@@ -1,0 +1,29 @@
+{% extends "events/base.html" %}
+{% block title %}{{ page_title }} · {{ event.title }}{% endblock %}
+{% block content %}
+<section class="organizer-hero">
+  <p class="eyebrow">{{ event.title }} · EVENT CONTENT</p>
+  <h1>{{ page_title }}.</h1>
+  <p>Only published content appears on the public event page. You can save an item as a draft while details are being confirmed.</p>
+  <a class="text-link" href="{% url 'organizer_event_content' event.pk %}">← Back to event content</a>
+</section>
+<section class="organizer-panel editor-panel">
+  <form method="post" class="content-editor">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="form-error">{{ form.non_field_errors }}</div>{% endif %}
+    {% for field in form %}
+      <div class="editor-field {% if field.field.widget.input_type == 'checkbox' %}editor-checkbox{% endif %}">
+        {% if field.field.widget.input_type == 'checkbox' %}
+          {{ field }}<label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {% else %}
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+        {% endif %}
+        {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+        {% for error in field.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+      </div>
+    {% endfor %}
+    <div class="editor-actions"><button class="button" type="submit">Save details <svg class="arrow-icon" aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M7 17 17 7M8 7h9v9" /></svg></button><a class="text-link" href="{% url 'organizer_event_content' event.pk %}">Cancel</a></div>
+  </form>
+</section>
+{% endblock %}

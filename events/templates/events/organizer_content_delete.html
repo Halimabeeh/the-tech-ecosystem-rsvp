@@ -1,0 +1,16 @@
+{% extends "events/base.html" %}
+{% block title %}Remove event content · {{ item.event.title }}{% endblock %}
+{% block content %}
+<section class="organizer-hero">
+  <p class="eyebrow">PRIVATE ORGANIZER VIEW</p>
+  <h1>Remove this item?</h1>
+  <p>This will remove “{{ item.title|default:"Untitled item" }}” from the event programme.</p>
+</section>
+<section class="organizer-panel editor-panel">
+  <form method="post" class="editor-actions">
+    {% csrf_token %}
+    <button class="button button-danger" type="submit">Remove item</button>
+    <a class="text-link" href="{% url 'organizer_event_content' item.event.pk %}">Keep it</a>
+  </form>
+</section>
+{% endblock %}
