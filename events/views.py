@@ -5,7 +5,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.core.mail import send_mail
 from django.conf import settings
-from .forms import RegistrationForm
+from .forms import EventContentForm, RegistrationForm
 from .models import EventContent, EventEdition, Registration
 
 
@@ -102,6 +102,93 @@ def organizer_dashboard(request):
             "recent": regs[:10],
         })
     return render(request, "events/organizer.html", {"summaries": summaries})
+
+
+CONTENT_KINDS = {
+    "speaker": EventContent.Kind.SPEAKER,
+    "schedule": EventContent.Kind.AGENDA,
+    "demo": EventContent.Kind.DEMO,
+    "story": EventContent.Kind.TESTIMONIAL,
+    "photo": EventContent.Kind.PHOTO,
+}
+
+
+@user_passes_test(lambda user: user.is_active and user.is_staff, login_url="admin:login")
+def organizer_event_content(request, event_id):
+    event = get_object_or_404(EventEdition, pk=event_id)
+    groups = [
+        ("speaker", "Speakers", EventContent.Kind.SPEAKER, "Add a speaker"),
+        ("schedule", "Schedule", EventContent.Kind.AGENDA, "Add a schedule item"),
+        ("demo", "Featured demos", EventContent.Kind.DEMO, "Add a demo"),
+        ("story", "Attendee stories", EventContent.Kind.TESTIMONIAL, "Add a story"),
+        ("photo", "Event photos", EventContent.Kind.PHOTO, "Add a photo"),
+    ]
+    return render(request, "events/organizer_content.html", {
+        "event": event,
+        "groups": [
+            {"slug": slug, "title": title, "kind": kind,
+             "add_label": add_label,
+             "items": event.content_items.filter(kind=kind).order_by("sort_order", "starts_at", "id")}
+            for slug, title, kind, add_label in groups
+        ],
+    })
+
+
+@user_passes_test(lambda user: user.is_active and user.is_staff, login_url="admin:login")
+def organizer_content_add(request, event_id, kind):
+    event = get_object_or_404(EventEdition, pk=event_id)
+    kind_value = CONTENT_KINDS.get(kind)
+    if not kind_value:
+        return redirect("organizer_event_content", event_id=event.pk)
+    form = EventContentForm(request.POST or None, initial={"kind": kind_value, "is_published": True})
+    if kind_value == EventContent.Kind.PHOTO:
+        form.fields["image_url"].required = True
+        form.fields["image_alt"].required = True
+    if kind_value in (EventContent.Kind.SPEAKER, EventContent.Kind.AGENDA, EventContent.Kind.DEMO):
+        form.fields["title"].required = True
+    if kind_value == EventContent.Kind.TESTIMONIAL:
+        form.fields["body"].required = True
+    if request.method == "POST" and form.is_valid():
+        item = form.save(commit=False)
+        item.event = event
+        item.kind = kind_value
+        item.save()
+        messages.success(request, "Content added to this event.")
+        return redirect("organizer_event_content", event_id=event.pk)
+    return render(request, "events/organizer_content_form.html", {
+        "event": event, "form": form, "page_title": f"{dict(EventContent.Kind.choices)[kind_value]} details",
+    })
+
+
+@user_passes_test(lambda user: user.is_active and user.is_staff, login_url="admin:login")
+def organizer_content_edit(request, content_id):
+    item = get_object_or_404(EventContent.objects.select_related("event"), pk=content_id)
+    form = EventContentForm(request.POST or None, instance=item)
+    if item.kind == EventContent.Kind.PHOTO:
+        form.fields["image_url"].required = True
+        form.fields["image_alt"].required = True
+    if item.kind in (EventContent.Kind.SPEAKER, EventContent.Kind.AGENDA, EventContent.Kind.DEMO):
+        form.fields["title"].required = True
+    if item.kind == EventContent.Kind.TESTIMONIAL:
+        form.fields["body"].required = True
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Event content updated.")
+        return redirect("organizer_event_content", event_id=item.event_id)
+    return render(request, "events/organizer_content_form.html", {
+        "event": item.event, "form": form, "page_title": f"Edit {item.get_kind_display().lower()}",
+    })
+
+
+@user_passes_test(lambda user: user.is_active and user.is_staff, login_url="admin:login")
+def organizer_content_delete(request, content_id):
+    item = get_object_or_404(EventContent.objects.select_related("event"), pk=content_id)
+    if request.method == "POST":
+        event_id = item.event_id
+        item.delete()
+        messages.success(request, "Event content removed.")
+        return redirect("organizer_event_content", event_id=event_id)
+    return render(request, "events/organizer_content_delete.html", {"item": item})
 
 
 def registration_complete(request, slug, code):

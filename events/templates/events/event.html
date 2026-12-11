@@ -104,12 +104,12 @@
 <section class="program-preview" aria-labelledby="program-preview-title">
   <div class="program-preview-heading">
     <p class="eyebrow">THE PEOPLE & PROGRAM</p>
-    <h2 id="program-preview-title">More details, as we confirmed.</h2>
+    <h2 id="program-preview-title">The people shaping what’s next.</h2>
   </div>
   <section class="speakers-section" aria-labelledby="speakers-title">
     <div class="speakers-heading">
       <h3 id="speakers-title">Meet the speakers</h3>
-      <!-- <p>People bringing ideas, experience, and fresh perspectives to the room.</p> -->
+      <p>Meet the voices and builders bringing fresh perspectives to Adamawa.</p>
     </div>
     {% if speakers %}
     <div class="speaker-grid">
@@ -150,8 +150,6 @@
         <li>
           {% if item.starts_at %}
           <time datetime="{{ item.starts_at|date:'c' }}">{{ item.starts_at|date:"g:i A" }}</time>
-          {% else %}
-          <span class="program-meta">Time to be announced</span>
           {% endif %}
           <div>
             <h4>{{ item.title }}</h4>
@@ -190,9 +188,8 @@
       <p class="program-placeholder">Local projects and demos will be announced here.</p>
       {% endif %}
     </article>
-    <article class="program-card">
+    {% if attendee_stories %}<article class="program-card">
       <h3>Attendee stories</h3>
-      {% if attendee_stories %}
       {% for item in attendee_stories %}
       <blockquote>
         {% if item.image_url %}
@@ -209,15 +206,9 @@
         </footer>
       </blockquote>
       {% endfor %}
-      {% else %}
-      <p class="program-placeholder">
-        Stories from past editions will be shared here when available.
-      </p>
-      {% endif %}
-    </article>
-    <!-- <article class="program-card program-photos">
+    </article>{% endif %}
+    {% if event_photos %}<article class="program-card program-photos">
       <h3>Event photos</h3>
-      {% if event_photos %}
       <div class="photo-grid">
         {% for item in event_photos %}
         <figure>
@@ -230,12 +221,7 @@
         </figure>
         {% endfor %}
       </div>
-      {% else %}
-      <p class="program-placeholder">
-        Photos from the gathering will be added here.
-      </p>
-      {% endif %}
-    </article> -->
+    </article>{% endif %}
   </div>
 </section>
 <section class="good-to-know" aria-labelledby="good-to-know-title">

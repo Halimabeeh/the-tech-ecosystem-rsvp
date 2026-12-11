@@ -1,22 +1,35 @@
 {% extends "events/base.html" %}
 {% block title %}Organizer dashboard · The Tech Ecosystem{% endblock %}
 {% block content %}
-<section class="panel">
+<section class="organizer-hero">
   <p class="eyebrow">PRIVATE ORGANIZER VIEW</p>
-  <h1>Registration dashboard</h1>
-  <p>Attendee details are visible only to signed-in event staff.</p>
-  <p><a href="{% url 'admin:events_registration_changelist' %}">Open full registration list and CSV export →</a></p>
+  <h1>Event dashboard</h1>
+  <p>Manage the event programme and keep track of registrations in one place.</p>
 </section>
 {% for item in summaries %}
-<section class="panel">
-  <h2>{{ item.event.title }}{% if item.event.edition_label %} · {{ item.event.edition_label }}{% endif %}</h2>
-  <p><strong>{{ item.confirmed }}</strong> confirmed · <strong>{{ item.waitlisted }}</strong> waitlisted · {{ item.cancelled }} cancelled</p>
-  <h3>Most recent registrations</h3>
+<section class="organizer-panel">
+  <div class="organizer-event-heading">
+    <div>
+      <p class="eyebrow">{{ item.event.edition_label|default:"EVENT EDITION" }}</p>
+      <h2>{{ item.event.title }}</h2>
+      <p>{{ item.event.starts_at|date:"D, j M Y · g:i A"|default:"Date to be announced" }}{% if item.event.venue_name %} · {{ item.event.venue_name }}{% endif %}</p>
+    </div>
+    <a class="button" href="{% url 'organizer_event_content' item.event.pk %}">Manage event content <svg class="arrow-icon" aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M7 17 17 7M8 7h9v9" /></svg></a>
+  </div>
+  <div class="organizer-stats">
+    <div><strong>{{ item.confirmed }}</strong><span>Confirmed RSVPs</span></div>
+    <div><strong>{{ item.waitlisted }}</strong><span>Waitlisted</span></div>
+    <div><strong>{{ item.cancelled }}</strong><span>Cancelled</span></div>
+  </div>
+  <div class="organizer-list-heading">
+    <h3>Recent registrations</h3>
+    <a href="{% url 'admin:events_registration_changelist' %}">Open full list &amp; CSV export <svg class="arrow-icon" aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M7 17 17 7M8 7h9v9" /></svg></a>
+  </div>
   {% if item.recent %}
   <div class="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Registered</th></tr></thead><tbody>
   {% for row in item.recent %}<tr><td>{{ row.name }}</td><td>{{ row.email }}</td><td>{{ row.get_status_display }}</td><td>{{ row.created_at|date:"j M Y, H:i" }}</td></tr>{% endfor %}
   </tbody></table></div>
-  {% else %}<p>No registrations yet.</p>{% endif %}
+  {% else %}<p class="organizer-empty">No registrations yet.</p>{% endif %}
 </section>
-{% empty %}<section class="panel"><p>No event editions found.</p></section>{% endfor %}
+{% empty %}<section class="organizer-panel"><p>No event editions found.</p></section>{% endfor %}
 {% endblock %}

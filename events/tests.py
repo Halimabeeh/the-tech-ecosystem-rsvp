@@ -163,10 +163,7 @@ class PublicEventViewTests(TestCase):
             response,
             "Local projects and demos will be announced here.",
         )
-        self.assertContains(
-            response,
-            "Stories from past editions will be shared here when available.",
-        )
+        self.assertNotContains(response, "Attendee stories")
 
     def test_published_program_content_replaces_its_placeholder(self):
         event = self.create_event(
