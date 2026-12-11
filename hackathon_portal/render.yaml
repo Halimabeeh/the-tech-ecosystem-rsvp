@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: mihub-hackathon-portal
+    runtime: python
+    plan: free
+    rootDir: hackathon_portal
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate && python manage.py seed_challenges
+    startCommand: gunicorn config.wsgi:application
+    autoDeploy: false
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: SITE_URL
+        sync: false
+      - key: GMAIL_BRIDGE_URL
+        sync: false
+      - key: GMAIL_BRIDGE_TOKEN
+        sync: false
+      - key: PROPOSAL_BUCKET
+        sync: false
+      - key: PROPOSAL_ENDPOINT_URL
+        sync: false
+      - key: PROPOSAL_REGION
+        value: auto
+      - key: PROPOSAL_ACCESS_KEY
+        sync: false
+      - key: PROPOSAL_SECRET_KEY
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        value: "The Hackathon · MIHub <tutabornoma@gmail.com>"

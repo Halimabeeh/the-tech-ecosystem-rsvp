@@ -1,0 +1,38 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+{% block content_title %}{% endblock %}
+{% block content %}
+<div class="hack-dashboard">
+  <section class="dashboard-welcome">
+    <div><p class="dashboard-kicker">MIHUB 5TH ANNIVERSARY · EVENT 4 OF 4</p><h1>Hackathon control room</h1><p>Review applications, manage the challenge portfolio, and prepare the finalist pitch.</p></div>
+    {% if hackathon_dashboard.cycle %}<div class="window-pill {% if hackathon_dashboard.cycle.applications_enabled %}is-live{% endif %}"><i></i>{% if hackathon_dashboard.cycle.applications_enabled %}Applications enabled{% else %}Applications paused{% endif %}</div>{% endif %}
+  </section>
+
+  <section class="metric-grid" aria-label="Application summary">
+    <a class="metric-card metric-total" href="{% url 'admin:applications_teamapplication_changelist' %}"><span>Total teams</span><strong>{{ hackathon_dashboard.total }}</strong><small>All submitted applications</small></a>
+    <a class="metric-card" href="{% url 'admin:applications_teamapplication_changelist' %}?status__exact=received"><span>New submissions</span><strong>{{ hackathon_dashboard.received }}</strong><small>Received and awaiting review</small></a>
+    <a class="metric-card" href="{% url 'admin:applications_teamapplication_changelist' %}?status__exact=under_review"><span>Under review</span><strong>{{ hackathon_dashboard.under_review }}</strong><small>In the review queue</small></a>
+    <a class="metric-card" href="{% url 'admin:applications_teamapplication_changelist' %}?status__exact=accepted"><span>Accepted</span><strong>{{ hackathon_dashboard.accepted }}</strong><small>Accepted beyond receipt stage</small></a>
+    <a class="metric-card metric-finalists" href="{% url 'admin:applications_teamapplication_changelist' %}?status__exact=finalist"><span>Finalists</span><strong>{{ hackathon_dashboard.finalists }}<em>/10</em></strong><small>Pitch places selected</small></a>
+    <a class="metric-card" href="{% url 'admin:applications_challenge_changelist' %}"><span>Active challenges</span><strong>{{ hackathon_dashboard.active_challenges }}</strong><small>Available to applicants</small></a>
+  </section>
+
+  <section class="dashboard-columns">
+    <div class="dashboard-panel">
+      <div class="panel-heading"><div><p class="dashboard-kicker">REVIEW QUEUE</p><h2>Recent applications</h2></div><a class="text-link" href="{% url 'admin:applications_teamapplication_changelist' %}">View all <span>→</span></a></div>
+      {% if hackathon_dashboard.recent %}<div class="recent-list">{% for item in hackathon_dashboard.recent %}<a class="recent-row" href="{% url 'admin:applications_teamapplication_change' item.pk %}"><span class="recent-avatar">{{ item.team_name|slice:":1"|upper }}</span><span class="recent-main"><strong>{{ item.team_name }}</strong><small>{{ item.project_title }} · {{ item.member_count }} member{{ item.member_count|pluralize }}</small></span><span class="status-tag status-{{ item.status }}">{{ item.get_status_display }}</span><span class="recent-date">{{ item.submitted_at|date:"j M" }}</span></a>{% endfor %}</div>{% else %}<div class="empty-state"><span aria-hidden="true">✳</span><strong>Ready for the first team</strong><p>Submitted applications will appear here.</p></div>{% endif %}
+    </div>
+
+    <div class="dashboard-side">
+      <div class="dashboard-panel actions-panel"><div class="panel-heading"><div><p class="dashboard-kicker">QUICK ACTIONS</p><h2>Manage the event</h2></div></div>
+        <a class="action-link" href="{% url 'admin:applications_teamapplication_changelist' %}"><span class="action-icon">↗</span><span><strong>Review team applications</strong><small>Update status, score and reviewer notes</small></span><b>→</b></a>
+        <a class="action-link" href="{% url 'admin:applications_challenge_changelist' %}"><span class="action-icon">⌘</span><span><strong>Edit challenges</strong><small>Add, update or activate challenge options</small></span><b>→</b></a>
+        <a class="action-link" href="{% url 'admin:applications_challenge_add' %}"><span class="action-icon">＋</span><span><strong>Add a challenge</strong><small>Publish another portfolio challenge</small></span><b>→</b></a>
+        <a class="action-link" href="{% url 'admin:applications_prizepackage_changelist' %}"><span class="action-icon">✦</span><span><strong>Set prizes and recognition</strong><small>Edit the three awards and finalist package</small></span><b>→</b></a>
+        <a class="action-link" href="{% url 'admin:applications_hackathoncycle_changelist' %}"><span class="action-icon">◷</span><span><strong>Event dates and application window</strong><small>Set the deadline and open or pause applications</small></span><b>→</b></a>
+      </div>
+      {% if hackathon_dashboard.cycle %}<div class="dashboard-panel event-panel"><p class="dashboard-kicker">EVENT DETAILS</p><h2>{{ hackathon_dashboard.cycle.name }}</h2><dl><div><dt>Opens</dt><dd>{{ hackathon_dashboard.cycle.applications_open_from|date:"j M Y" }}</dd></div><div><dt>Deadline</dt><dd>{% if hackathon_dashboard.cycle.applications_close_on %}{{ hackathon_dashboard.cycle.applications_close_on|date:"j M Y" }}{% else %}To be confirmed{% endif %}</dd></div><div><dt>Venue</dt><dd>{{ hackathon_dashboard.cycle.venue_name }}</dd></div></dl><a class="text-link" href="{% url 'admin:applications_hackathoncycle_changelist' %}">Edit event settings <span>→</span></a></div>{% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}
