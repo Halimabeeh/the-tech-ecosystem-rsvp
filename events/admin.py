@@ -1,7 +1,22 @@
 import csv
 from django.contrib import admin
 from django.http import HttpResponse
-from .models import EventEdition, Registration
+from .models import EventContent, EventEdition, Registration
+
+
+class EventContentInline(admin.StackedInline):
+    model = EventContent
+    extra = 0
+    fields = (
+        "kind",
+        "title",
+        "body",
+        "attribution",
+        "role",
+        "starts_at",
+        ("image_url", "image_alt"),
+        ("sort_order", "is_published"),
+    )
 
 @admin.register(EventEdition)
 class EventEditionAdmin(admin.ModelAdmin):
@@ -9,6 +24,7 @@ class EventEditionAdmin(admin.ModelAdmin):
     list_filter = ("status", "published")
     prepopulated_fields = {"slug": ("title",)}
     search_fields = ("title", "edition_label", "venue_name")
+    inlines = (EventContentInline,)
 
 @admin.register(Registration)
 class RegistrationAdmin(admin.ModelAdmin):

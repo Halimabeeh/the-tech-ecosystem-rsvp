@@ -32,15 +32,62 @@ class EventEdition(models.Model):
     def __str__(self):
         return f"{self.title}{' - ' + self.edition_label if self.edition_label else ''}"
     @property
+    def has_started(self):
+        return bool(self.starts_at and timezone.now() >= self.starts_at)
+    @property
+    def has_ended(self):
+        end = self.ends_at or self.starts_at
+        return bool(end and timezone.now() >= end)
+    @property
     def is_registration_open(self):
         now = timezone.now()
-        return self.published and self.status == self.Status.PUBLISHED and (not self.registration_opens_at or now >= self.registration_opens_at) and (not self.registration_closes_at or now <= self.registration_closes_at)
+        return (
+            self.published
+            and self.status == self.Status.PUBLISHED
+            and (not self.starts_at or now < self.starts_at)
+            and (not self.ends_at or now < self.ends_at)
+            and (not self.registration_opens_at or now >= self.registration_opens_at)
+            and (not self.registration_closes_at or now <= self.registration_closes_at)
+        )
     @property
     def confirmed_count(self):
         return self.registrations.filter(status=Registration.Status.CONFIRMED).count()
     @property
     def available_spots(self):
         return None if self.capacity is None else max(0, self.capacity - self.confirmed_count)
+
+
+class EventContent(models.Model):
+    class Kind(models.TextChoices):
+        SPEAKER = "speaker", "Speaker"
+        AGENDA = "agenda", "Agenda item"
+        DEMO = "demo", "Featured demo"
+        TESTIMONIAL = "testimonial", "Attendee story"
+        PHOTO = "photo", "Event photo"
+
+    event = models.ForeignKey(
+        EventEdition, on_delete=models.CASCADE, related_name="content_items"
+    )
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    title = models.CharField(max_length=160, blank=True)
+    body = models.TextField(blank=True)
+    attribution = models.CharField(max_length=160, blank=True)
+    role = models.CharField(max_length=180, blank=True)
+    starts_at = models.DateTimeField(null=True, blank=True)
+    image_url = models.URLField(
+        blank=True,
+        help_text="Use an approved production image URL for a speaker, story, or event photo.",
+    )
+    image_alt = models.CharField(max_length=180, blank=True)
+    sort_order = models.PositiveSmallIntegerField(default=0)
+    is_published = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["sort_order", "starts_at", "id"]
+
+    def __str__(self):
+        return self.title or self.get_kind_display()
+
 
 class Registration(models.Model):
     class Status(models.TextChoices):

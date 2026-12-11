@@ -6,16 +6,31 @@ from django.utils import timezone
 from django.core.mail import send_mail
 from django.conf import settings
 from .forms import RegistrationForm
-from .models import EventEdition, Registration
+from .models import EventContent, EventEdition, Registration
+
+
+def next_published_event(exclude_pk=None):
+    events = EventEdition.objects.filter(
+        published=True, status=EventEdition.Status.PUBLISHED
+    ).order_by("starts_at", "created_at")
+    if exclude_pk is not None:
+        events = events.exclude(pk=exclude_pk)
+    now = timezone.now()
+    return events.filter(starts_at__gt=now).first() or events.filter(
+        starts_at__isnull=True
+    ).first()
 
 
 def home(request):
-    event = EventEdition.objects.filter(published=True, status=EventEdition.Status.PUBLISHED).order_by("starts_at", "created_at").first()
+    event = next_published_event()
     return render(request, "events/home.html", {"event": event})
 
 
 def register(request, slug):
     event = get_object_or_404(EventEdition, slug=slug, published=True, status=EventEdition.Status.PUBLISHED)
+    if not event.is_registration_open:
+        messages.info(request, "Registration for this edition is currently closed.")
+        return redirect("event_detail", slug=slug)
     if request.method == "POST":
         form = RegistrationForm(request.POST)
         if form.is_valid():
@@ -97,4 +112,30 @@ def registration_complete(request, slug, code):
 
 def event_detail(request, slug):
     event = get_object_or_404(EventEdition, slug=slug, published=True, status=EventEdition.Status.PUBLISHED)
-    return render(request, "events/event.html", {"event":event})
+    next_event = next_published_event(event.pk) if event.has_ended else None
+    content_items = list(event.content_items.filter(is_published=True))
+    return render(
+        request,
+        "events/event.html",
+        {
+            "event": event,
+            "next_event": next_event,
+            "speakers": [
+                item for item in content_items if item.kind == EventContent.Kind.SPEAKER
+            ],
+            "agenda_items": [
+                item for item in content_items if item.kind == EventContent.Kind.AGENDA
+            ],
+            "featured_demos": [
+                item for item in content_items if item.kind == EventContent.Kind.DEMO
+            ],
+            "attendee_stories": [
+                item
+                for item in content_items
+                if item.kind == EventContent.Kind.TESTIMONIAL
+            ],
+            "event_photos": [
+                item for item in content_items if item.kind == EventContent.Kind.PHOTO
+            ],
+        },
+    )
