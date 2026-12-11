@@ -1,7 +1,68 @@
 import csv
 from django.contrib import admin
 from django.http import HttpResponse
-from .models import EventEdition, Registration
+from .models import EventContent, EventEdition, Registration
+
+
+class EventContentInline(admin.StackedInline):
+    model = EventContent
+    extra = 0
+    content_kind = None
+    verbose_name = "content item"
+    verbose_name_plural = "Event content"
+    fields = (
+        "kind",
+        "title",
+        "body",
+        "attribution",
+        "role",
+        "starts_at",
+        ("image_url", "image_alt"),
+        ("sort_order", "is_published"),
+    )
+
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).filter(kind=self.content_kind)
+
+    def formfield_for_choice_field(self, db_field, request, **kwargs):
+        if db_field.name == "kind" and self.content_kind:
+            kwargs["choices"] = [
+                (self.content_kind, EventContent.Kind(self.content_kind).label)
+            ]
+            kwargs["initial"] = self.content_kind
+        return super().formfield_for_choice_field(db_field, request, **kwargs)
+
+
+class SpeakerInline(EventContentInline):
+    content_kind = EventContent.Kind.SPEAKER
+    verbose_name = "speaker"
+    verbose_name_plural = "Speakers"
+
+
+class AgendaInline(EventContentInline):
+    content_kind = EventContent.Kind.AGENDA
+    verbose_name = "agenda item"
+    verbose_name_plural = "Schedule"
+
+
+class FeaturedDemoInline(EventContentInline):
+    content_kind = EventContent.Kind.DEMO
+    verbose_name = "featured demo"
+    verbose_name_plural = "Featured demos"
+
+
+class AttendeeStoryInline(EventContentInline):
+    content_kind = EventContent.Kind.TESTIMONIAL
+    verbose_name = "attendee story"
+    verbose_name_plural = "Attendee stories"
+
+
+class EventPhotoInline(EventContentInline):
+    content_kind = EventContent.Kind.PHOTO
+    verbose_name = "event photo"
+    verbose_name_plural = "Event photos"
+
 
 @admin.register(EventEdition)
 class EventEditionAdmin(admin.ModelAdmin):
@@ -9,6 +70,13 @@ class EventEditionAdmin(admin.ModelAdmin):
     list_filter = ("status", "published")
     prepopulated_fields = {"slug": ("title",)}
     search_fields = ("title", "edition_label", "venue_name")
+    inlines = (
+        SpeakerInline,
+        AgendaInline,
+        FeaturedDemoInline,
+        AttendeeStoryInline,
+        EventPhotoInline,
+    )
 
 @admin.register(Registration)
 class RegistrationAdmin(admin.ModelAdmin):

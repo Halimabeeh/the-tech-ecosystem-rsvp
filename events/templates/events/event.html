@@ -1,9 +1,10 @@
-{% extends "events/base.html" %}{% block title %}{{ event.title }} | The Tech
-Ecosystem{% endblock %}{% block content %}
+{% extends "events/base.html" %}
+{% block title %}{{ event.title }}{% if event.edition_label %} — {{ event.edition_label }}{% endif %} | MIHub{% endblock %}
+{% block content %}
 <section class="event-hero">
   <p class="eyebrow">
-    <span class="dot"></span> {{ event.edition_label|default:"THE GATHERING FOR
-    WHAT’S NEXT" }}
+    <span class="dot"></span>
+    {{ event.edition_label|default:"THE GATHERING FOR WHAT’S NEXT" }}
   </p>
   <h1>{{ event.title }}</h1>
   <p class="lead">{{ event.summary }}</p>
@@ -39,7 +40,7 @@ Ecosystem{% endblock %}{% block content %}
   {% if event.is_registration_open %}<a
     class="button"
     href="{% url 'register' event.slug %}"
-    >Save your place
+    >Register free
     <svg
       class="arrow-icon"
       aria-hidden="true"
@@ -47,10 +48,20 @@ Ecosystem{% endblock %}{% block content %}
       focusable="false"
     >
       <path d="M7 17 17 7M8 7h9v9" /></svg></a
-  >{% else %}<span class="button disabled"
-    >Registration is currently closed</span
-  >{% endif %}
-  <p class="byline">Free to attend · Registration required</p>
+  >{% else %}
+  <p class="registration-status">
+    {% if event.has_ended %}This edition has ended.{% elif event.has_started %}This edition is underway; registration is closed.{% else %}Registration is currently closed.{% endif %}
+  </p>
+  {% if event.has_ended and next_event %}
+  <a class="button" href="{% url 'event_detail' next_event.slug %}"
+    >Explore the next edition</a
+  >
+  {% elif event.has_ended %}
+  <p class="registration-status">Check back soon for future editions.</p>
+  {% endif %}{% endif %}
+  <p class="byline">
+    {% if event.has_ended %}This edition was free to attend.{% elif event.is_registration_open %}Free to attend · Registration required{% else %}Free to attend · Registration is closed{% endif %}
+  </p>
 </section>
 <section class="event-details">
   <div>
@@ -90,6 +101,182 @@ Ecosystem{% endblock %}{% block content %}
     </article>
   </div>
 </section>
+<section class="program-preview" aria-labelledby="program-preview-title">
+  <div class="program-preview-heading">
+    <p class="eyebrow">THE PEOPLE & PROGRAM</p>
+    <h2 id="program-preview-title">More details, as we confirmed.</h2>
+  </div>
+  <section class="speakers-section" aria-labelledby="speakers-title">
+    <div class="speakers-heading">
+      <h3 id="speakers-title">Meet the speakers</h3>
+      <!-- <p>People bringing ideas, experience, and fresh perspectives to the room.</p> -->
+    </div>
+    {% if speakers %}
+    <div class="speaker-grid">
+      {% for item in speakers %}
+      <article class="speaker-card">
+        <div class="speaker-portrait">
+          {% if item.image_url %}
+          <img
+            src="{{ item.image_url }}"
+            alt="{{ item.image_alt|default:item.title }}"
+            loading="lazy"
+          />
+          {% else %}
+          <span aria-hidden="true">✦</span>
+          {% endif %}
+          <span class="speaker-tag">SPEAKER</span>
+        </div>
+        <div class="speaker-info">
+          <h4>{{ item.title }}</h4>
+          {% if item.role %}<p class="speaker-role">{{ item.role }}</p>{% endif %}
+          {% if item.body %}<p class="speaker-bio">{{ item.body|linebreaksbr }}</p>{% endif %}
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="speaker-placeholder">
+      Speaker announcements will appear here.
+    </p>
+    {% endif %}
+  </section>
+  <div class="program-grid">
+    <article class="program-card">
+      <h3>Schedule</h3>
+      {% if agenda_items %}
+      <ul class="agenda-list">
+        {% for item in agenda_items %}
+        <li>
+          {% if item.starts_at %}
+          <time datetime="{{ item.starts_at|date:'c' }}">{{ item.starts_at|date:"g:i A" }}</time>
+          {% else %}
+          <span class="program-meta">Time to be announced</span>
+          {% endif %}
+          <div>
+            <h4>{{ item.title }}</h4>
+            {% if item.body %}<p>{{ item.body|linebreaksbr }}</p>{% endif %}
+            {% if item.attribution %}<p class="program-meta">{{ item.attribution }}</p>{% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="program-placeholder">The event schedule will be published here.</p>
+      {% endif %}
+    </article>
+    <article class="program-card">
+      <h3>Featured demos</h3>
+      {% if featured_demos %}
+      <ul class="program-list">
+        {% for item in featured_demos %}
+        <li>
+          {% if item.image_url %}
+          <img
+            src="{{ item.image_url }}"
+            alt="{{ item.image_alt }}"
+            loading="lazy"
+          />
+          {% endif %}
+          <div>
+            <h4>{{ item.title }}</h4>
+            {% if item.attribution %}<p class="program-meta">{{ item.attribution }}</p>{% endif %}
+            {% if item.body %}<p>{{ item.body|linebreaksbr }}</p>{% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="program-placeholder">Local projects and demos will be announced here.</p>
+      {% endif %}
+    </article>
+    <article class="program-card">
+      <h3>Attendee stories</h3>
+      {% if attendee_stories %}
+      {% for item in attendee_stories %}
+      <blockquote>
+        {% if item.image_url %}
+        <img
+          src="{{ item.image_url }}"
+          alt="{{ item.image_alt }}"
+          loading="lazy"
+        />
+        {% endif %}
+        <p>{{ item.body|linebreaksbr }}</p>
+        <footer>
+          {{ item.attribution }}
+          {% if item.role %}<span>{{ item.role }}</span>{% endif %}
+        </footer>
+      </blockquote>
+      {% endfor %}
+      {% else %}
+      <p class="program-placeholder">
+        Stories from past editions will be shared here when available.
+      </p>
+      {% endif %}
+    </article>
+    <!-- <article class="program-card program-photos">
+      <h3>Event photos</h3>
+      {% if event_photos %}
+      <div class="photo-grid">
+        {% for item in event_photos %}
+        <figure>
+          <img
+            src="{{ item.image_url }}"
+            alt="{{ item.image_alt }}"
+            loading="lazy"
+          />
+          {% if item.title %}<figcaption>{{ item.title }}</figcaption>{% endif %}
+        </figure>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="program-placeholder">
+        Photos from the gathering will be added here.
+      </p>
+      {% endif %}
+    </article> -->
+  </div>
+</section>
+<section class="good-to-know" aria-labelledby="good-to-know-title">
+  <div>
+    <p class="eyebrow">PLAN YOUR VISIT</p>
+    <h2 id="good-to-know-title">Good to know</h2>
+  </div>
+  <div class="practical-grid">
+    <article>
+      <h3>Who should come?</h3>
+      <p>
+        Students, developers, designers, founders, professionals, and anyone
+        curious about technology in Adamawa.
+      </p>
+    </article>
+    <article>
+      <h3>What can I expect?</h3>
+      <p>
+        Conversations with tech leaders, live demos and local projects, career
+        and networking activities, and a preview of MIHub’s upcoming hackathon.
+      </p>
+    </article>
+    <article>
+      <h3>Need accessibility support?</h3>
+      <p>
+        Share any accessibility or attendance needs in the optional field on
+        the registration form so the organizers can plan for your visit.
+      </p>
+    </article>
+    <article>
+      <h3>What does it cost?</h3>
+      <p>
+        {% if event.has_ended %}Attendance was free; registration for this
+        edition has ended.{% elif event.is_registration_open %}Attendance is
+        free. Please register in advance.{% elif event.has_started %}Attendance
+        is free; this edition is underway.{% else %}Attendance is free;
+        registration is currently closed.{% endif %}
+      </p>
+    </article>
+  </div>
+</section>
 {% if event.description %}
 <section class="description">
   <h2>About this edition</h2>
@@ -99,8 +286,22 @@ Ecosystem{% endblock %}{% block content %}
 <section class="event-band">
   <div>
     <p class="eyebrow">BROUGHT TO YOU BY MIHUB</p>
+    {% if event.is_registration_open %}
     <h2>Be in the room.</h2>
+    {% elif event.has_ended %}
+    <h2>Until next time.</h2>
+    {% else %}
+    <h2>Registration is closed.</h2>
+    {% endif %}
+    {% if event.has_ended %}
+    <p>This edition has ended. Check back for future gatherings.</p>
+    {% elif event.has_started %}
+    <p>This edition is underway. Registration is closed.</p>
+    {% elif not event.is_registration_open %}
+    <p>Registration for this edition is closed.</p>
+    {% else %}
     <p>Registration helps us plan a great experience for everyone.</p>
+    {% endif %}
   </div>
   {% if event.is_registration_open %}<a
     class="button button-light"
@@ -113,6 +314,10 @@ Ecosystem{% endblock %}{% block content %}
       focusable="false"
     >
       <path d="M7 17 17 7M8 7h9v9" /></svg></a
+  >{% elif event.has_ended and next_event %}<a
+    class="button button-light"
+    href="{% url 'event_detail' next_event.slug %}"
+    >Explore the next edition</a
   >{% endif %}
 </section>
 {% endblock %}
