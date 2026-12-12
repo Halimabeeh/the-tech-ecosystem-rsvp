@@ -1,6 +1,21 @@
 import uuid
+from pathlib import Path
+from django.core.exceptions import ValidationError
+from django.core.validators import FileExtensionValidator
 from django.db import models
+from django.db.models.signals import pre_delete
+from django.dispatch import receiver
 from django.utils import timezone
+
+
+def validate_event_image_size(upload):
+    if upload.size > 8 * 1024 * 1024:
+        raise ValidationError("Choose an image no larger than 8 MB.")
+
+
+def event_content_image_path(instance, filename):
+    extension = Path(filename).suffix.lower()
+    return f"event-content/{uuid.uuid4().hex}{extension}"
 
 class EventEdition(models.Model):
     class Status(models.TextChoices):
@@ -76,7 +91,13 @@ class EventContent(models.Model):
     starts_at = models.DateTimeField(null=True, blank=True)
     image_url = models.URLField(
         blank=True,
-        help_text="Use an approved production image URL for a speaker, story, or event photo.",
+        help_text="Optional direct image URL. The uploaded image is used when both are supplied.",
+    )
+    image_file = models.ImageField(
+        upload_to=event_content_image_path,
+        blank=True,
+        validators=[FileExtensionValidator(["jpg", "jpeg", "png", "webp"]), validate_event_image_size],
+        help_text="Upload a JPG, PNG, or WebP image up to 8 MB.",
     )
     image_alt = models.CharField(max_length=180, blank=True)
     sort_order = models.PositiveSmallIntegerField(default=0)
@@ -87,6 +108,28 @@ class EventContent(models.Model):
 
     def __str__(self):
         return self.title or self.get_kind_display()
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        if self.kind == self.Kind.PHOTO and not (self.image_file or self.image_url):
+            errors["image_file"] = "Upload an image or provide a direct image URL."
+        if self.kind == self.Kind.PHOTO and not self.image_alt.strip():
+            errors["image_alt"] = "Add a short description for this event photo."
+        if errors:
+            raise ValidationError(errors)
+
+    @property
+    def image_src(self):
+        if self.image_file:
+            return self.image_file.url
+        return self.image_url
+
+
+@receiver(pre_delete, sender=EventContent)
+def delete_event_content_image(sender, instance, **kwargs):
+    if instance.image_file:
+        instance.image_file.delete(save=False)
 
 
 class Registration(models.Model):

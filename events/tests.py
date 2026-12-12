@@ -1,9 +1,13 @@
+from io import BytesIO
+from tempfile import TemporaryDirectory
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from PIL import Image
 
 from .models import EventContent, EventEdition
 
@@ -226,3 +230,96 @@ class PublicEventViewTests(TestCase):
         self.assertContains(response, "Add another Speaker")
         self.assertContains(response, "Add another Featured demo")
         self.assertContains(response, "Image alt")
+
+
+class OrganizerImageUploadTests(TestCase):
+    def setUp(self):
+        self.media_dir = TemporaryDirectory()
+        self.settings_override = override_settings(
+            DEBUG=True,
+            MEDIA_ROOT=self.media_dir.name,
+            MEDIA_STORAGE_CONFIGURED=True,
+            MEDIA_URL="/media/",
+            STORAGES={
+                "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+                "staticfiles": {
+                    "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+                },
+            },
+        )
+        self.settings_override.enable()
+        self.event = EventEdition.objects.create(
+            title="The Tech Ecosystem",
+            slug="image-upload-event",
+            starts_at=timezone.now() + timedelta(days=5),
+            published=True,
+            status=EventEdition.Status.PUBLISHED,
+        )
+        self.staff = get_user_model().objects.create_superuser(
+            username="image-editor",
+            email="editor@example.com",
+            password="test-password",
+        )
+        self.client.force_login(self.staff)
+
+    def tearDown(self):
+        self.settings_override.disable()
+        self.media_dir.cleanup()
+
+    @staticmethod
+    def sample_image():
+        image_data = BytesIO()
+        Image.new("RGB", (16, 16), color=(102, 56, 197)).save(image_data, format="PNG")
+        return SimpleUploadedFile("speaker-photo.png", image_data.getvalue(), content_type="image/png")
+
+    def test_organizer_can_upload_and_publish_a_speaker_photo(self):
+        response = self.client.post(
+            reverse("organizer_content_add", args=[self.event.pk, "speaker"]),
+            data={
+                "title": "Amina Example",
+                "role": "Community technologist",
+                "image_file": self.sample_image(),
+                "image_alt": "Amina Example",
+                "sort_order": "0",
+                "is_published": "on",
+            },
+        )
+
+        self.assertRedirects(response, reverse("organizer_event_content", args=[self.event.pk]))
+        content = EventContent.objects.get(event=self.event)
+        self.assertEqual(content.image_file.name.rsplit("/", 1)[0], "event-content")
+        self.assertNotIn("speaker-photo", content.image_file.name)
+        public_page = self.client.get(reverse("event_detail", args=[self.event.slug]))
+        self.assertContains(public_page, content.image_file.url)
+        image_response = self.client.get(content.image_file.url)
+        self.assertEqual(image_response.status_code, 200)
+        self.assertEqual(image_response["Content-Type"], "image/png")
+
+    def test_unpublished_image_is_only_visible_to_staff(self):
+        content = EventContent.objects.create(
+            event=self.event,
+            kind=EventContent.Kind.SPEAKER,
+            title="Draft speaker",
+            image_file=self.sample_image(),
+            is_published=False,
+        )
+        image_url = content.image_file.url
+        self.assertEqual(self.client.get(image_url).status_code, 200)
+        self.client.logout()
+        self.assertEqual(self.client.get(image_url).status_code, 404)
+
+    def test_removing_content_also_removes_its_uploaded_file(self):
+        content = EventContent.objects.create(
+            event=self.event,
+            kind=EventContent.Kind.SPEAKER,
+            title="Amina Example",
+            image_file=self.sample_image(),
+        )
+        image_path = content.image_file.path
+
+        response = self.client.post(reverse("organizer_content_delete", args=[content.pk]))
+
+        self.assertRedirects(response, reverse("organizer_event_content", args=[self.event.pk]))
+        self.assertFalse(EventContent.objects.filter(pk=content.pk).exists())
+        import os
+        self.assertFalse(os.path.exists(image_path))

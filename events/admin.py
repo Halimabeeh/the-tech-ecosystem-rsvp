@@ -17,7 +17,8 @@ class EventContentInline(admin.StackedInline):
         "attribution",
         "role",
         "starts_at",
-        ("image_url", "image_alt"),
+        ("image_file", "image_alt"),
+        "image_url",
         ("sort_order", "is_published"),
     )
 
