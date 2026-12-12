@@ -37,7 +37,7 @@ class EventContentForm(forms.ModelForm):
         if not settings.MEDIA_STORAGE_CONFIGURED:
             self.fields["image_file"].disabled = True
             self.fields["image_file"].help_text = (
-                "Image uploads will be enabled after persistent storage is attached to the live service. "
+                "Image uploads will be enabled after Cloudinary storage is configured for the live service. "
                 "You can still use a direct image URL below."
             )
         self.fields["image_url"].label = "Image URL (optional)"

@@ -43,11 +43,28 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "/media/"
 _media_root = env("MEDIA_ROOT", default="")
 MEDIA_ROOT = Path(_media_root) if _media_root else BASE_DIR / "media"
-MEDIA_STORAGE_CONFIGURED = DEBUG or bool(_media_root)
+_cloudinary_name = env("CLOUDINARY_CLOUD_NAME", default="")
+_cloudinary_key = env("CLOUDINARY_API_KEY", default="")
+_cloudinary_secret = env("CLOUDINARY_API_SECRET", default="")
+_cloudinary_configured = bool(_cloudinary_name and _cloudinary_key and _cloudinary_secret)
+MEDIA_STORAGE_CONFIGURED = DEBUG or bool(_media_root) or _cloudinary_configured
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
 }
+if _cloudinary_configured:
+    INSTALLED_APPS += ["cloudinary", "cloudinary_storage"]
+    CLOUDINARY_STORAGE = {
+        "CLOUD_NAME": _cloudinary_name,
+        "API_KEY": _cloudinary_key,
+        "API_SECRET": _cloudinary_secret,
+        "SECURE": True,
+        "PREFIX": "tech-ecosystem",
+        "MEDIA_TAG": "tech-ecosystem-speakers",
+    }
+    STORAGES["default"] = {
+        "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage"
+    }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 GMAIL_BRIDGE_URL = env("GMAIL_BRIDGE_URL", default="")
 GMAIL_BRIDGE_TOKEN = env("GMAIL_BRIDGE_TOKEN", default="")

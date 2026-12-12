@@ -6,7 +6,7 @@ A recurring-event RSVP application built with Django. RSVP and hackathon entries
 
 The production app is deployed on Railway and uses Neon PostgreSQL for RSVP records. Keep `.env` files and credentials out of Git.
 
-The service needs a persistent volume for organizer image uploads. Railway service filesystems are ephemeral unless a volume is attached; without a volume, uploaded images could be lost on redeploy. Attach a volume to the Tech Ecosystem service at `/data`, then set `MEDIA_ROOT=/data/media`. The organizer upload field stays disabled in production until `MEDIA_ROOT` is configured. Uploaded images are served only when attached to published event content. Railway Buckets are private, so they would require a separate authenticated proxy to serve public speaker images; this app uses a volume instead.
+Organizer speaker images are stored in Cloudinary. Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` as service variables in Railway. Keep the API secret in Railway's secret-variable manager; never commit it. The upload field stays disabled until all three settings are present. Images are stored under the `tech-ecosystem` prefix and are shown only when attached to published event content.
 
 The app builds static assets with `python manage.py collectstatic --noinput`. Deploy the new migration with the usual Django migration step: `python manage.py migrate --noinput`. Do not run a migration against production until Railway is ready to deploy this version.
 
