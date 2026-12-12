@@ -55,8 +55,24 @@ PROPOSAL_BUCKET = env("PROPOSAL_BUCKET", default="")
 PROPOSAL_ACCESS_KEY = env("PROPOSAL_ACCESS_KEY", default="")
 PROPOSAL_SECRET_KEY = env("PROPOSAL_SECRET_KEY", default="")
 PROPOSAL_ENDPOINT_URL = env("PROPOSAL_ENDPOINT_URL", default="")
-PROPOSAL_STORAGE_CONFIGURED = bool(PROPOSAL_BUCKET and PROPOSAL_ACCESS_KEY and PROPOSAL_SECRET_KEY and PROPOSAL_ENDPOINT_URL)
-if PROPOSAL_STORAGE_CONFIGURED:
+_cloudinary_name = env("CLOUDINARY_CLOUD_NAME", default="")
+_cloudinary_key = env("CLOUDINARY_API_KEY", default="")
+_cloudinary_secret = env("CLOUDINARY_API_SECRET", default="")
+_cloudinary_configured = bool(_cloudinary_name and _cloudinary_key and _cloudinary_secret)
+_s3_proposals_configured = bool(PROPOSAL_BUCKET and PROPOSAL_ACCESS_KEY and PROPOSAL_SECRET_KEY and PROPOSAL_ENDPOINT_URL)
+PROPOSAL_STORAGE_CONFIGURED = _cloudinary_configured or _s3_proposals_configured
+if _cloudinary_configured:
+    import cloudinary
+    cloudinary.config(
+        cloud_name=_cloudinary_name,
+        api_key=_cloudinary_key,
+        api_secret=_cloudinary_secret,
+        secure=True,
+    )
+    STORAGES["default"] = {
+        "BACKEND": "applications.storage.CloudinaryPrivateProposalStorage",
+    }
+elif _s3_proposals_configured:
     STORAGES["default"] = {
         "BACKEND": "storages.backends.s3.S3Storage",
         "OPTIONS": {

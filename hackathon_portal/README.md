@@ -56,3 +56,16 @@ Production intentionally fails to start if database, public URL or email setting
 ## Current event settings
 
 The application window is prefilled as **16 December 2026–17 January 2027**, closing at 11:59 p.m. WAT. It is disabled by default; an organizer must enable it after verifying the settings. The source challenge portfolio lists the programme period as 20 February–15 March 2027. The event location is MIHub, Yola, Adamawa State. Challenges and prize descriptions can be edited in admin; the seed command preserves organizer edits. The portal's proposed six-month application-data retention period ends on 15 September 2027 based on the planned programme end date; configure a scheduled cleanup run and confirm the data-retention terms are reflected in MIHub's privacy information before opening applications.
+
+# Proposal file storage
+
+Configure `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and
+`CLOUDINARY_API_SECRET` in the deployment environment to enable applications.
+Hackathon proposals upload as authenticated Cloudinary raw assets under
+`hackathon/proposals`; they have no public URL and are streamed only through
+the staff-only organizer download view. On Cloudinary's free plan, confirm that
+PDF delivery is enabled in the product environment's Security settings.
+Keep the API secret in the host's secret-variable manager; do not commit it.
+
+The existing S3-compatible proposal storage variables remain supported as a
+fallback for deployments that have not switched to Cloudinary.
