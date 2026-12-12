@@ -1,4 +1,5 @@
 from django import forms
+from django.conf import settings
 from .models import EventContent, Registration
 
 class RegistrationForm(forms.ModelForm):
@@ -18,7 +19,7 @@ class EventContentForm(forms.ModelForm):
         model = EventContent
         fields = (
             "title", "body", "attribution", "role", "starts_at",
-            "image_url", "image_alt", "sort_order", "is_published",
+            "image_file", "image_url", "image_alt", "sort_order", "is_published",
         )
         widgets = {
             "body": forms.Textarea(attrs={"rows": 5}),
@@ -32,5 +33,14 @@ class EventContentForm(forms.ModelForm):
         self.fields["attribution"].help_text = "Optional credit or presenter name. Used for demos and attendee stories."
         self.fields["role"].help_text = "Optional role or organization. Used on speaker and attendee cards."
         self.fields["starts_at"].help_text = "Optional date and time for a schedule item."
+        self.fields["image_file"].label = "Upload an image"
+        if not settings.MEDIA_STORAGE_CONFIGURED:
+            self.fields["image_file"].disabled = True
+            self.fields["image_file"].help_text = (
+                "Image uploads will be enabled after persistent storage is attached to the live service. "
+                "You can still use a direct image URL below."
+            )
+        self.fields["image_url"].label = "Image URL (optional)"
+        self.fields["image_url"].help_text = "Use a direct public HTTPS image URL if you are not uploading a file."
         self.fields["sort_order"].help_text = "Lower numbers appear first when times are the same or unset."
         self.fields["is_published"].label = "Show this on the public event page"

@@ -40,6 +40,10 @@ USE_I18N = True
 USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+MEDIA_URL = "/media/"
+_media_root = env("MEDIA_ROOT", default="")
+MEDIA_ROOT = Path(_media_root) if _media_root else BASE_DIR / "media"
+MEDIA_STORAGE_CONFIGURED = DEBUG or bool(_media_root)
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},

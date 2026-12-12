@@ -21,6 +21,7 @@
     {% for item in group.items %}
     <article class="content-item {% if not item.is_published %}is-draft{% endif %}">
       <div class="content-item-main">
+        {% if item.image_src %}<img class="content-image-thumb" src="{{ item.image_src }}" alt="{{ item.image_alt|default:item.title }}" loading="lazy">{% endif %}
         <h3>{{ item.title|default:"Untitled item" }}</h3>
         {% if item.role %}<p class="content-meta">{{ item.role }}</p>{% endif %}
         {% if item.starts_at %}<p class="content-meta">{{ item.starts_at|date:"D, j M · g:i A" }}</p>{% endif %}

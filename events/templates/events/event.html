@@ -116,9 +116,9 @@
       {% for item in speakers %}
       <article class="speaker-card">
         <div class="speaker-portrait">
-          {% if item.image_url %}
+          {% if item.image_src %}
           <img
-            src="{{ item.image_url }}"
+            src="{{ item.image_src }}"
             alt="{{ item.image_alt|default:item.title }}"
             loading="lazy"
           />
@@ -169,9 +169,9 @@
       <ul class="program-list">
         {% for item in featured_demos %}
         <li>
-          {% if item.image_url %}
+          {% if item.image_src %}
           <img
-            src="{{ item.image_url }}"
+            src="{{ item.image_src }}"
             alt="{{ item.image_alt }}"
             loading="lazy"
           />
@@ -192,9 +192,9 @@
       <h3>Attendee stories</h3>
       {% for item in attendee_stories %}
       <blockquote>
-        {% if item.image_url %}
+        {% if item.image_src %}
         <img
-          src="{{ item.image_url }}"
+          src="{{ item.image_src }}"
           alt="{{ item.image_alt }}"
           loading="lazy"
         />
@@ -212,11 +212,11 @@
       <div class="photo-grid">
         {% for item in event_photos %}
         <figure>
-          <img
-            src="{{ item.image_url }}"
+          {% if item.image_src %}<img
+            src="{{ item.image_src }}"
             alt="{{ item.image_alt }}"
             loading="lazy"
-          />
+          />{% endif %}
           {% if item.title %}<figcaption>{{ item.title }}</figcaption>{% endif %}
         </figure>
         {% endfor %}

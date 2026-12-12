@@ -1,12 +1,20 @@
+import logging
+from mimetypes import guess_type
+
 from django.contrib import messages
 from django.contrib.auth.decorators import user_passes_test
 from django.db import IntegrityError, transaction
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.cache import patch_cache_control
+from django.core.files.storage import default_storage
 from django.core.mail import send_mail
 from django.conf import settings
 from .forms import EventContentForm, RegistrationForm
 from .models import EventContent, EventEdition, Registration
+
+logger = logging.getLogger(__name__)
 
 
 def next_published_event(exclude_pk=None):
@@ -140,15 +148,19 @@ def organizer_content_add(request, event_id, kind):
     kind_value = CONTENT_KINDS.get(kind)
     if not kind_value:
         return redirect("organizer_event_content", event_id=event.pk)
-    form = EventContentForm(request.POST or None, initial={"kind": kind_value, "is_published": True})
+    form = EventContentForm(
+        request.POST or None,
+        request.FILES or None,
+        initial={"kind": kind_value, "is_published": True},
+    )
     if kind_value == EventContent.Kind.PHOTO:
-        form.fields["image_url"].required = True
         form.fields["image_alt"].required = True
     if kind_value in (EventContent.Kind.SPEAKER, EventContent.Kind.AGENDA, EventContent.Kind.DEMO):
         form.fields["title"].required = True
     if kind_value == EventContent.Kind.TESTIMONIAL:
         form.fields["body"].required = True
-    if request.method == "POST" and form.is_valid():
+    valid = form.is_valid() if request.method == "POST" else False
+    if valid:
         item = form.save(commit=False)
         item.event = event
         item.kind = kind_value
@@ -163,16 +175,24 @@ def organizer_content_add(request, event_id, kind):
 @user_passes_test(lambda user: user.is_active and user.is_staff, login_url="admin:login")
 def organizer_content_edit(request, content_id):
     item = get_object_or_404(EventContent.objects.select_related("event"), pk=content_id)
-    form = EventContentForm(request.POST or None, instance=item)
+    old_image_name = item.image_file.name if item.image_file else ""
+    form = EventContentForm(request.POST or None, request.FILES or None, instance=item)
     if item.kind == EventContent.Kind.PHOTO:
-        form.fields["image_url"].required = True
         form.fields["image_alt"].required = True
     if item.kind in (EventContent.Kind.SPEAKER, EventContent.Kind.AGENDA, EventContent.Kind.DEMO):
         form.fields["title"].required = True
     if item.kind == EventContent.Kind.TESTIMONIAL:
         form.fields["body"].required = True
-    if request.method == "POST" and form.is_valid():
-        form.save()
+    valid = form.is_valid() if request.method == "POST" else False
+    if valid:
+        item = form.save()
+        new_image_name = item.image_file.name if item.image_file else ""
+        if old_image_name and old_image_name != new_image_name:
+            try:
+                default_storage.delete(old_image_name)
+            except Exception:
+                logger.exception("Could not remove replaced event image")
+                messages.warning(request, "The content was updated, but the previous image file could not be removed.")
         messages.success(request, "Event content updated.")
         return redirect("organizer_event_content", event_id=item.event_id)
     return render(request, "events/organizer_content_form.html", {
@@ -185,10 +205,43 @@ def organizer_content_delete(request, content_id):
     item = get_object_or_404(EventContent.objects.select_related("event"), pk=content_id)
     if request.method == "POST":
         event_id = item.event_id
-        item.delete()
+        try:
+            item.delete()
+        except Exception:
+            logger.exception("Could not remove deleted event image")
+            messages.error(request, "The image file could not be removed. The event content was kept so you can retry.")
+            return redirect("organizer_event_content", event_id=event_id)
         messages.success(request, "Event content removed.")
         return redirect("organizer_event_content", event_id=event_id)
     return render(request, "events/organizer_content_delete.html", {"item": item})
+
+
+def event_content_image(request, filename):
+    image_path = f"event-content/{filename}"
+    items = EventContent.objects.filter(image_file=image_path)
+    if not (request.user.is_authenticated and request.user.is_active and request.user.is_staff):
+        items = items.filter(is_published=True)
+    item = items.first()
+    if not item or not item.image_file:
+        raise Http404
+    try:
+        image = item.image_file.open("rb")
+    except OSError as exc:
+        logger.exception("Could not open published event image")
+        raise Http404 from exc
+    response = FileResponse(
+        image,
+        content_type=guess_type(item.image_file.name)[0] or "application/octet-stream",
+    )
+    response["X-Content-Type-Options"] = "nosniff"
+    patch_cache_control(
+        response,
+        public=item.is_published,
+        private=not item.is_published,
+        max_age=31536000 if item.is_published else 0,
+        immutable=item.is_published,
+    )
+    return response
 
 
 def registration_complete(request, slug, code):
