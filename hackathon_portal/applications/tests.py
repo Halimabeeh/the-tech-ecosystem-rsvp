@@ -1,7 +1,12 @@
 from datetime import date, timedelta
+from io import StringIO
+import os
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
@@ -69,7 +74,7 @@ class ApplicationFlowTests(TestCase):
             focus_area="Health",
             description="Improve access to trusted community health information.",
         )
-        HackathonCycle.objects.create(pk=1)
+        HackathonCycle.objects.create(pk=1, programme_ends=date(2027, 3, 15))
         self.temp_media = TemporaryDirectory()
         self.override = override_settings(MEDIA_ROOT=self.temp_media.name)
         self.override.enable()
@@ -179,4 +184,64 @@ class ApplicationFlowTests(TestCase):
         self.assertEqual(response["Content-Type"], "application/pdf")
         self.assertIn("attachment; filename=\"proposal-", response["Content-Disposition"])
         self.assertEqual(response.content, b"%PDF-1.4 private proposal")
+
+    def test_retention_cleanup_dry_run_never_deletes_data(self):
+        application = self._create_application_with_member_and_proposal()
+        proposal_path = application.proposal_pdf.path
+        output = StringIO()
+
+        with patch("applications.management.commands.purge_expired_applications.timezone.localdate", return_value=date(2027, 9, 15)):
+            call_command("purge_expired_applications", stdout=output)
+
+        application.refresh_from_db()
+        self.assertIn("Dry run: 1 application(s)", output.getvalue())
+        self.assertEqual(TeamMember.objects.filter(application=application).count(), 1)
+        self.assertTrue(os.path.exists(proposal_path))
+
+    def test_retention_cleanup_executes_after_six_months(self):
+        application = self._create_application_with_member_and_proposal()
+        proposal_path = application.proposal_pdf.path
+        output = StringIO()
+
+        with patch("applications.management.commands.purge_expired_applications.timezone.localdate", return_value=date(2027, 9, 15)):
+            call_command("purge_expired_applications", "--execute", stdout=output)
+
+        self.assertIn("Deleted 1 expired application(s)", output.getvalue())
+        self.assertFalse(TeamApplication.objects.filter(pk=application.pk).exists())
+        self.assertEqual(TeamMember.objects.count(), 0)
+        self.assertFalse(os.path.exists(proposal_path))
+
+    def test_retention_cleanup_waits_until_six_months_after_programme(self):
+        self._create_application_with_member_and_proposal()
+        output = StringIO()
+
+        with patch("applications.management.commands.purge_expired_applications.timezone.localdate", return_value=date(2027, 9, 14)):
+            call_command("purge_expired_applications", "--execute", stdout=output)
+
+        self.assertIn("No applications are eligible yet", output.getvalue())
+        self.assertEqual(TeamApplication.objects.count(), 1)
+
+    def _create_application_with_member_and_proposal(self):
+        application = TeamApplication.objects.create(
+            team_name="Village Health Builders",
+            team_lead_email="lead@example.com",
+            challenge=self.challenge,
+            project_title="Health Connect",
+            project_summary="A lightweight health tool.",
+            problem_and_beneficiaries="Rural families need guidance.",
+            technology_approach="An offline-first tool.",
+            technology_stack="Django and Android.",
+            data_sources="Public health information.",
+            community_reach="SMS and local partners.",
+            proposal_pdf=SimpleUploadedFile("proposal.pdf", b"%PDF-1.4 private proposal"),
+        )
+        TeamMember.objects.create(
+            application=application,
+            full_name="Amina Yusuf",
+            date_of_birth=date(2004, 1, 1),
+            occupation="Student",
+            local_government_area="Yola North",
+            is_team_lead=True,
+        )
+        return application
 
