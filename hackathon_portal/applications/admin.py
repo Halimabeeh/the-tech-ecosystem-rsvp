@@ -17,7 +17,7 @@ class HackathonCycleAdmin(admin.ModelAdmin):
     list_display = ("name", "applications_open_from", "applications_close_on", "applications_enabled", "venue_name")
     fieldsets = (
         ("Event", {"fields": ("name", "venue_name", "venue_address", "programme_starts", "programme_ends")}),
-        ("Application window", {"fields": ("applications_open_from", "applications_close_on", "deadline_note", "applications_enabled"), "description": "The application window is 16 December 2026 to 17 January 2027. Confirm the dates and timezone before enabling applications."}),
+        ("Application window", {"fields": ("applications_open_from", "applications_close_on", "deadline_note", "applications_enabled"), "description": "The displayed opening date is 16 December 2026 and the deadline is 17 January 2027. Enabling applications opens the form immediately, even before the displayed date; the deadline still closes it."}),
     )
     readonly_fields = ("updated_at",)
     def has_add_permission(self, request):

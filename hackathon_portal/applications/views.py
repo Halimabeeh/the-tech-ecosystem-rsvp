@@ -11,8 +11,11 @@ def home(request):
     cycle = HackathonCycle.current()
     today = timezone.localdate()
     preview_mode = settings.DEBUG and settings.LOCAL_PREVIEW_MODE
-    within_window = cycle.applications_close_on is not None and cycle.applications_open_from <= today <= cycle.applications_close_on
-    is_open = (preview_mode or (cycle.applications_enabled and within_window)) and (settings.DEBUG or settings.PROPOSAL_STORAGE_CONFIGURED)
+    before_deadline = cycle.applications_close_on is not None and today <= cycle.applications_close_on
+    # The organizer toggle is the actual release switch. The public start date
+    # remains the announced opening date, but organizers can open the form early
+    # for private testing or early intake without changing that displayed date.
+    is_open = (preview_mode or (cycle.applications_enabled and before_deadline)) and (settings.DEBUG or settings.PROPOSAL_STORAGE_CONFIGURED)
     if not is_open:
         return render(request, "applications/closed.html", {"cycle": cycle, "prizes": PrizePackage.objects.filter(show_publicly=True).exclude(details="")}, status=200)
     if request.method == "POST":
