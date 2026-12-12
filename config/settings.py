@@ -53,17 +53,15 @@ STORAGES = {
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
 }
 if _cloudinary_configured:
-    INSTALLED_APPS += ["cloudinary", "cloudinary_storage"]
-    CLOUDINARY_STORAGE = {
-        "CLOUD_NAME": _cloudinary_name,
-        "API_KEY": _cloudinary_key,
-        "API_SECRET": _cloudinary_secret,
-        "SECURE": True,
-        "PREFIX": "tech-ecosystem",
-        "MEDIA_TAG": "tech-ecosystem-speakers",
-    }
+    import cloudinary
+    cloudinary.config(
+        cloud_name=_cloudinary_name,
+        api_key=_cloudinary_key,
+        api_secret=_cloudinary_secret,
+        secure=True,
+    )
     STORAGES["default"] = {
-        "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage"
+        "BACKEND": "events.storage.CloudinarySpeakerImageStorage"
     }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 GMAIL_BRIDGE_URL = env("GMAIL_BRIDGE_URL", default="")
