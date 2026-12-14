@@ -10,7 +10,12 @@ class ChallengeAdmin(admin.ModelAdmin):
     list_display = ("title", "focus_area", "is_active", "display_order")
     list_editable = ("is_active", "display_order")
     prepopulated_fields = {"slug": ("title",)}
-    search_fields = ("title", "description", "focus_area")
+    search_fields = ("title", "description", "focus_area", "context", "priority_areas", "expected_outcomes")
+    fieldsets = (
+        ("Challenge card", {"fields": ("title", "slug", "focus_area", "description")}),
+        ("Portfolio details", {"fields": ("context", "priority_areas", "expected_outcomes", "potential_partners", "design_considerations")}),
+        ("Publishing", {"fields": ("is_active", "display_order")}),
+    )
 
 @admin.register(HackathonCycle)
 class HackathonCycleAdmin(admin.ModelAdmin):

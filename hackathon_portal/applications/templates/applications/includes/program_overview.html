@@ -1,0 +1,47 @@
+{% load static %}
+<section class="program-objectives" aria-labelledby="objectives-title">
+  <div class="section-heading">
+    <p class="eyebrow">WHY THIS PROGRAMME EXISTS</p>
+    <h2 id="objectives-title">Turn local ideas into solutions people can use.</h2>
+    <p>MIHub’s multi-sector innovation programme connects young innovators with real community and development challenges across Northeast Nigeria.</p>
+  </div>
+  <div class="objective-grid">
+    {% for objective in program_objectives %}
+    <article class="objective-card">
+      <span class="objective-number">0{{ forloop.counter }}</span>
+      <p>{{ objective }}</p>
+    </article>
+    {% endfor %}
+  </div>
+  <div class="technology-priorities">
+    <h3>Technology is a tool for impact</h3>
+    <p>Use what fits the problem, the people and the place.</p>
+    <div class="priority-chips">
+      {% for priority in cross_cutting_priorities %}<span>{{ priority }}</span>{% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="portfolio-section" id="challenges" aria-labelledby="challenges-title">
+  <div class="section-heading portfolio-heading">
+    <p class="eyebrow">THE INNOVATION CHALLENGE PORTFOLIO</p>
+    <h2 id="challenges-title">Choose one problem worth solving.</h2>
+    <p>Explore the ten challenge areas. Each detail page includes the problem context, priority innovation areas and the outcomes a strong solution could support.</p>
+  </div>
+  <div class="challenge-grid">
+    {% for c in challenges %}
+    <article class="challenge-card">
+      <a class="challenge-visual" href="{% url 'challenge_detail' c.slug %}" aria-label="Explore {{ c.title }} challenge details">
+        <img src="{% static 'applications/challenges/'|add:c.slug|add:'.svg' %}" alt="" loading="lazy" />
+        <span class="challenge-index">CHALLENGE {{ forloop.counter|stringformat:'02d' }}</span>
+      </a>
+      <div class="challenge-card-copy">
+        <span class="challenge-focus">{{ c.focus_area }}</span>
+        <h3>{{ c.title }}</h3>
+        <p>{{ c.description }}</p>
+        <a class="challenge-link" href="{% url 'challenge_detail' c.slug %}">Read challenge details <span aria-hidden="true">↗</span></a>
+      </div>
+    </article>
+    {% empty %}<p class="empty-challenges">Challenge options are being prepared. Please check back soon.</p>{% endfor %}
+  </div>
+</section>

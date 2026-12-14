@@ -1,7 +1,7 @@
 {% extends "admin/base.html" %}
 {% load static %}
 {% block title %}{{ title }} | The Hackathon · MIHub{% endblock %}
-{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'applications/admin.css' %}?v=20261210-theme9">{% endblock %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'applications/admin.css' %}?v=20261214-white-logo">{% endblock %}
 {% block branding %}
-<div id="site-name"><a href="{% url 'admin:index' %}" class="admin-brand"><img src="{% static 'brand/mihub-logo.png' %}" alt="MIHub — Mentors Innovation Hub"><span><strong>The Hackathon</strong><small>Brought to you by MIHub · Anniversary Event 4 of 4</small></span></a></div>
+<div id="site-name"><a href="{% url 'admin:index' %}" class="admin-brand"><img src="{% static 'brand/mihub-logo.png' %}" alt="Mentors Innovation Hub"><span><strong>The Hackathon</strong><small>Brought to you by MIHub · Anniversary Event 4 of 4</small></span></a></div>
 {% endblock %}

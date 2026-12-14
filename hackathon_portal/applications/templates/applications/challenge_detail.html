@@ -1,0 +1,22 @@
+{% extends 'applications/base.html' %}{% load static %}{% block title %}{{ challenge.title }} · The Hackathon{% endblock %}{% block content %}
+<nav class="challenge-breadcrumb" aria-label="Breadcrumb"><a href="{% url 'apply' %}#challenges">All challenges</a><span aria-hidden="true">/</span><span>{{ challenge.focus_area }}</span></nav>
+<header class="challenge-detail-hero">
+  <img src="{% static 'applications/challenges/'|add:challenge.slug|add:'.svg' %}" alt="" />
+  <div class="challenge-detail-heading">
+    <p class="eyebrow">INNOVATION CHALLENGE · {{ challenge.focus_area }}</p>
+    <h1>{{ challenge.title }}</h1>
+    <p>{{ challenge.description }}</p>
+  </div>
+</header>
+<main class="challenge-detail-content">
+  {% if context_paragraphs %}<section class="detail-panel"><p class="eyebrow">THE PROBLEM</p><h2>Understand the challenge</h2>{% for paragraph in context_paragraphs %}<p>{{ paragraph }}</p>{% endfor %}</section>{% endif %}
+  {% if priority_areas %}<section class="detail-panel"><p class="eyebrow">WHERE IDEAS CAN FOCUS</p><h2>Priority innovation areas</h2><ul class="detail-list">{% for area in priority_areas %}<li>{{ area }}</li>{% endfor %}</ul></section>{% endif %}
+  {% if expected_outcomes %}<section class="detail-panel outcomes-panel"><p class="eyebrow">WHAT PROGRESS COULD LOOK LIKE</p><h2>Expected outcomes</h2><ul class="detail-list">{% for outcome in expected_outcomes %}<li>{{ outcome }}</li>{% endfor %}</ul></section>{% endif %}
+  {% if challenge.design_considerations %}<aside class="design-note"><strong>Responsible design</strong><p>{{ challenge.design_considerations }}</p></aside>{% endif %}
+  {% if challenge.potential_partners %}<section class="potential-partners"><p class="eyebrow">POTENTIAL PARTNERS IDENTIFIED IN THE PORTFOLIO</p><p>{{ challenge.potential_partners }}</p><small>These are potential stakeholders named in the challenge portfolio; their participation is not confirmed.</small></section>{% endif %}
+  <div class="challenge-detail-actions">
+    {% if application_is_open %}<a class="submit" href="{% url 'apply' %}?challenge={{ challenge.slug }}#application-form">Start an application <span aria-hidden="true">→</span></a>{% else %}<p>Applications are not open yet. You can review the challenge portfolio and return when the application window opens.</p>{% endif %}
+    <a class="text-action" href="{% url 'apply' %}#challenges">Back to all challenges</a>
+  </div>
+</main>
+{% endblock %}
