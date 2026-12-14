@@ -14,7 +14,7 @@ class Command(BaseCommand):
             "summary":"A room full of ideas, people building things, and opportunities worth showing up for.",
             "starts_at":datetime(2026, 12, 16, 9, 0, tzinfo=ZoneInfo("Africa/Lagos")),
             "description":"Meet tech leaders and innovators, explore live demos and local projects, take part in career and networking activities, and get a first look at the upcoming MIHub hackathon.",
-            "venue_name":"Opp GT-Bank", "venue_address":"Galadima Aminu Road, Jimeta, Yola, Adamawa State, Nigeria",
+            "venue_name":"Mentors Innovation Hub Opp. GTBank", "venue_address":"Galadima Aminu Road, Jimeta, Yola, Adamawa State, Nigeria",
             "map_url":"https://maps.google.com/?q=9.269562,12.440816", "status":EventEdition.Status.PUBLISHED if is_published else EventEdition.Status.DRAFT, "published":is_published,
         })
         if not created and is_published:

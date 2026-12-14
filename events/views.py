@@ -254,15 +254,20 @@ def event_detail(request, slug):
     event = get_object_or_404(EventEdition, slug=slug, published=True, status=EventEdition.Status.PUBLISHED)
     next_event = next_published_event(event.pk) if event.has_ended else None
     content_items = list(event.content_items.filter(is_published=True))
+    speakers = [
+        item for item in content_items if item.kind == EventContent.Kind.SPEAKER
+    ]
+    for speaker in speakers:
+        words = speaker.body.split()
+        speaker.bio_preview = " ".join(words[:50])
+        speaker.bio_remaining = " ".join(words[50:])
     return render(
         request,
         "events/event.html",
         {
             "event": event,
             "next_event": next_event,
-            "speakers": [
-                item for item in content_items if item.kind == EventContent.Kind.SPEAKER
-            ],
+            "speakers": speakers,
             "agenda_items": [
                 item for item in content_items if item.kind == EventContent.Kind.AGENDA
             ],

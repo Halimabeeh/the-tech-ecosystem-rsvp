@@ -130,7 +130,15 @@
         <div class="speaker-info">
           <h4>{{ item.title }}</h4>
           {% if item.role %}<p class="speaker-role">{{ item.role }}</p>{% endif %}
-          {% if item.body %}<p class="speaker-bio">{{ item.body|linebreaksbr }}</p>{% endif %}
+          {% if item.body %}
+          <p class="speaker-bio">{{ item.bio_preview|linebreaksbr }}</p>
+          {% if item.bio_remaining %}
+          <details class="speaker-bio-more">
+            <summary>Read more</summary>
+            <p>{{ item.bio_remaining|linebreaksbr }}</p>
+          </details>
+          {% endif %}
+          {% endif %}
         </div>
       </article>
       {% endfor %}
