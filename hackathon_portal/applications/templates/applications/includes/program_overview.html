@@ -26,14 +26,14 @@
   <div class="section-heading portfolio-heading">
     <p class="eyebrow">THE INNOVATION CHALLENGE PORTFOLIO</p>
     <h2 id="challenges-title">Choose one problem worth solving.</h2>
-    <p>Explore the ten challenge areas. Each detail page includes the problem context, priority innovation areas and the outcomes a strong solution could support.</p>
+    <p>Explore five selected challenge tracks. The first brings climate resilience and sustainable agriculture together; learning and youth employment are also combined in one track. Each detail page explains the problem and possible outcomes.</p>
   </div>
   <div class="challenge-grid">
     {% for c in challenges %}
     <article class="challenge-card">
       <a class="challenge-visual" href="{% url 'challenge_detail' c.slug %}" aria-label="Explore {{ c.title }} challenge details">
         <img src="{% static 'applications/challenges/'|add:c.slug|add:'.svg' %}" alt="" loading="lazy" />
-        <span class="challenge-index">CHALLENGE {{ forloop.counter|stringformat:'02d' }}</span>
+        <span class="challenge-index">{% if c.display_order == 1 %}CHALLENGES 01 + 02{% else %}CHALLENGE {{ c.display_order|stringformat:'02d' }}{% endif %}</span>
       </a>
       <div class="challenge-card-copy">
         <span class="challenge-focus">{{ c.focus_area }}</span>

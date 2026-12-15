@@ -13,9 +13,16 @@ class ChallengeAdmin(admin.ModelAdmin):
     search_fields = ("title", "description", "focus_area", "context", "priority_areas", "expected_outcomes")
     fieldsets = (
         ("Challenge card", {"fields": ("title", "slug", "focus_area", "description")}),
-        ("Portfolio details", {"fields": ("context", "priority_areas", "expected_outcomes", "potential_partners", "design_considerations")}),
+        ("Portfolio details", {"fields": ("context", "priority_areas", "expected_outcomes", "potential_partners", "design_considerations"), "description": "Partner and sponsor names are confirmed for the Hackathon overall. Their placement against a challenge reflects thematic relevance only; it does not promise a project-specific role."}),
         ("Publishing", {"fields": ("is_active", "display_order")}),
     )
+
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        formfield = super().formfield_for_dbfield(db_field, request, **kwargs)
+        if db_field.name == "potential_partners":
+            formfield.label = "Confirmed partners and sponsors (thematic fit)"
+            formfield.help_text = "Comma-separated list. Use confirmed Hackathon organizations only; placement here shows thematic relevance, not a commitment to a specific team or project."
+        return formfield
 
 @admin.register(HackathonCycle)
 class HackathonCycleAdmin(admin.ModelAdmin):
