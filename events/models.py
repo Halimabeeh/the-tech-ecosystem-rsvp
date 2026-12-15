@@ -9,6 +9,12 @@ from django.utils import timezone
 
 
 def validate_event_image_size(upload):
+    # ModelForms validate existing ImageField values again on every edit.
+    # Stored files are already validated at upload time; rechecking .size
+    # would require a storage metadata lookup that Cloudinary storage does not
+    # expose through Django's generic Storage interface.
+    if getattr(upload, "_committed", False):
+        return
     if upload.size > 8 * 1024 * 1024:
         raise ValidationError("Choose an image no larger than 8 MB.")
 
